@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>قرارهای هماهنگ سه‌تاب ۴</title>
+<meta name="claude:search" content="برگه‌ی پیگیری روزانه‌ی قرارهای عبادی و مطالعاتی سه‌تاب برای سی روز ماه. هر روز انجام قرارها علامت زده و ذخیره می‌شود و جدول کل ماه هم دیده می‌شود. رنگ کرم و سبز.">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ecd6a6;--card:#f4e3bc;--ink:#171a10;--green:#6dbb22;--deep:#356b0c;--on:#10200a;color-scheme:only light}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.8 Vazirmatn,Tahoma,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+header{text-align:center}
+h1{font:400 30px/1.6 Lalezar,Vazirmatn,sans-serif;margin:0;background:var(--green);color:var(--on)}
+header p{margin:4px 0}
+button{font:inherit;color:inherit;background:var(--card);border:2px solid var(--green);border-radius:8px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button:disabled{opacity:.5;cursor:wait}
+[aria-pressed="true"]{background:var(--green);color:var(--on)}
+.tabs{display:flex;gap:8px;margin:12px 0}
+.tabs button{flex:1;font-weight:700}
+.days{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.days button{padding:2px 0;font-size:13px}
+h2{font:400 22px Lalezar,Vazirmatn,sans-serif;color:var(--deep);margin:16px 0 8px}
+.item{display:flex;width:100%;gap:12px;align-items:center;text-align:start;padding:8px 12px;margin-bottom:8px}
+.item div{flex:1}
+.item b{font:400 20px Lalezar,Vazirmatn,sans-serif;display:block}
+.item small{display:block}
+.mark{width:30px;height:30px;border:2px solid currentColor;border-radius:50%;text-align:center;line-height:26px;flex:none}
+.wrap{overflow-x:auto;background:var(--card);border:2px solid var(--green);border-radius:8px}
+table{border-collapse:collapse;font-size:12px}
+th,td{padding:3px;text-align:center;white-space:nowrap}
+tbody th{position:sticky;right:0;background:var(--card);text-align:start;padding-inline:8px}
+td button{width:28px;height:28px;border-radius:50%;padding:0;line-height:1}
+div.item{background:var(--card);border:2px solid var(--green);border-radius:8px}
+div.item[aria-pressed="true"]{background:var(--green)}
+.steps{display:flex;gap:4px;flex:none!important}
+.steps button{width:34px;height:34px;border-radius:50%;padding:0;border-color:currentColor}
+.steps button[aria-pressed="true"]{background:var(--deep);color:var(--bg)}
+#status{text-align:center;font-size:13px;min-height:2em}
+</style>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#6dbb22">
+</head>
+<body>
+<main>
+<header><p>هو المحبوب</p><h1>قرارهای هماهنگ سه‌تاب ۴</h1><p>رجب المرجب ۱۴۴۸</p></header>
+<div class="tabs"><button id="tDay" aria-pressed="true">ثبت روزانه</button><button id="tMonth" aria-pressed="false">جدول کل ماه</button></div>
+<div id="status" role="status">در حال بارگذاری…</div>
+<section id="dayView"><div class="days" id="days"></div><h2 id="sum"></h2><div id="list"></div></section>
+<section id="monthView" hidden><div class="wrap"><table id="grid"></table></div></section>
+</main>
+<script>
+const R=[
+['ali','به عشق علی (ع)','عملیات محاسبه','صدقه به میزان دلخواه یا انجام کار خیر'],
+['tohid','شناسنامه','سوره توحید',''],
+['vozu','ارتعاش نور','دوام وضو','انجام در اولین فرصت'],
+['book','سوخت صعود','مطالعه کتاب','انجام در ۲ الی ۳ روز بعد'],
+['fast','قفل آتش','روزه','انجام در روزهای دیگر ماه'],
+['tasbih','از جنس نور','تسبیحات حضرت زهرا (س)',''],
+['zekr','قلعه امن','ذکر لا اله الا الله','انجام در روز بعد'],
+['quran','مخاطب خاص','قرائت قرآن','انجام در روزهای بعد'],
+['reza','دل آرام','زیارت امام رضا (ع)','انجام به محض به یاد آمدن'],
+['focus','تمرین توجه','تمرکز قبل از نماز',''],
+['nasr','جهاد نصر','اذکار توصیه‌شده‌ی رهبری',''],
+['night','شب‌های آفتابی','نماز شب',''],
+['ghosl','سپر آهنین','غسل جمعه','']];
+const $=id=>document.getElementById(id),fa=n=>n.toLocaleString('fa-IR'),KEY='setab-rajab-1448';
+const D=Array.from({length:30},(_,i)=>i+1);
+let state={},day=1,ready=false,col=null;
+const pending={},chain={};
+try{state=JSON.parse(localStorage.getItem(KEY))||{};day=+localStorage.getItem(KEY+'-day')||1}catch(e){}
+const tri=k=>k==='tasbih'||k==='focus';
+const part=(k,d,p)=>{const a=state[k]||[];return a.includes(d)||a.includes(d+100*p)};
+const count=(k,d)=>[1,2,3].filter(p=>part(k,d,p)).length;
+const has=(k,d)=>tri(k)?count(k,d)===3:(state[k]||[]).includes(d);
+const steps={};
+const local=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));localStorage.setItem(KEY+'-day',day)}catch(e){}};
+const say=t=>$('status').textContent=t;
+function make(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
+const dayBtns=D.map(d=>{const b=make('button',fa(d),$('days'));b.onclick=()=>{day=d;local();draw()};return b});
+const items=R.map(([k,name,sub,fix])=>{const b=make(tri(k)?'div':'button','',$('list'));b.className='item';if(!tri(k))b.onclick=()=>toggle(k,day);
+const m=make('span','',b);m.className='mark';const box=make('div','',b);make('b',name,box);make('small',sub,box);if(fix)make('small','برای جبران: '+fix,box);
+if(tri(k)){const s=make('span','',b);s.className='steps';steps[k]=[1,2,3].map(p=>{const x=make('button',fa(p),s);x.setAttribute('aria-label',name+'، نوبت '+fa(p));x.onclick=()=>toggle(k,day,p);return x})}
+return b});
+const head=make('tr','',make('thead','',$('grid')));make('th','قرار / روز',head);D.forEach(d=>make('th',fa(d),head));
+const body=make('tbody','',$('grid'));
+const cells=R.map(([k,name])=>{const tr=make('tr','',body);make('th',name,tr);return D.map(d=>{const b=make('button','',make('td','',tr));b.setAttribute('aria-label',name+'، روز '+fa(d));b.onclick=()=>toggle(k,d);return b})});
+function mark(b,on){b.setAttribute('aria-pressed',on);b.disabled=!ready}
+function draw(){
+dayBtns.forEach((b,i)=>b.setAttribute('aria-pressed',i+1===day));
+let n=0;R.forEach(([k],r)=>{const on=has(k,day);n+=on;mark(items[r],on);items[r].firstChild.textContent=on?'✓':tri(k)&&count(k,day)?fa(count(k,day)):'';
+if(tri(k))steps[k].forEach((x,i)=>mark(x,part(k,day,i+1)));
+D.forEach(d=>{const c=cells[r][d-1],o=has(k,d);mark(c,o);c.textContent=o?'✓':tri(k)&&count(k,d)?fa(count(k,d)):''})});
+$('sum').textContent=`روز ${fa(day)}: ${fa(n)} از ${fa(R.length)} قرار انجام شد`}
+function toggle(k,d,p){
+let a=state[k]||[];
+if(tri(k)){
+if(a.includes(d))a=[...a.filter(x=>x!==d),d+100,d+200,d+300];
+const q=p||[1,2,3].find(n=>!a.includes(d+100*n));
+if(!q)a=a.filter(x=>![d+100,d+200,d+300].includes(x));
+else a=a.includes(d+100*q)?a.filter(x=>x!==d+100*q):[...a,d+100*q];
+}else a=a.includes(d)?a.filter(x=>x!==d):[...a,d];
+state[k]=a;local();draw();
+if(!col){say('ذخیره شد (فقط روی همین دستگاه)');return}
+pending[k]=(pending[k]||0)+1;say('در حال ذخیره…');
+chain[k]=(chain[k]||Promise.resolve()).then(()=>col.doc(k).set({days:state[k]}))
+.then(()=>say('ذخیره شد'),()=>say('ذخیره در حساب انجام نشد؛ فقط روی این دستگاه ماند.'))
+.finally(()=>pending[k]--)}
+function offline(){col=null;ready=true;say('پاسخ‌ها فقط روی همین دستگاه ذخیره می‌شوند.');draw()}
+async function start(){
+draw();
+if(!window.claude)return offline();
+const timer=setTimeout(()=>say('اتصال طول کشیده است؛ کمی صبر کنید.'),10000);
+try{
+const db=await claude.use('db'),user=await claude.use('user');
+if(!db||!user){clearTimeout(timer);return offline()}
+const c=db.collection('data/users/'+await user.id());
+c.onSnapshot(s=>{
+if(!ready&&s.metadata&&s.metadata.fromCache&&!s.docs.length)return;
+clearTimeout(timer);col=c;
+s.docs.forEach(x=>{if(!pending[x.id])state[x.id]=[...(x.data().days||[])]});
+if(!ready)say('پاسخ‌ها در حساب شما ذخیره می‌شوند.');
+ready=true;local();draw()},()=>{clearTimeout(timer);offline()});
+}catch(e){clearTimeout(timer);offline()}}
+function view(month){$('dayView').hidden=month;$('monthView').hidden=!month;$('tDay').setAttribute('aria-pressed',!month);$('tMonth').setAttribute('aria-pressed',month)}
+$('tDay').onclick=()=>view(false);$('tMonth').onclick=()=>view(true);
+start();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
