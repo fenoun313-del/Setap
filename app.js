@@ -37,7 +37,7 @@ function sun(date,lat,lon,alt,sign){ // UTC ms of sunset (sign 1) or dawn (-1)
  const h=Math.acos((Math.sin(alt*r)-Math.sin(lat*r)*Math.sin(d))/(Math.cos(lat*r)*Math.cos(d)))/r/15;
  return date+(12-lon/15-eq+sign*h)*36e5}
 function now(){
- const c=CITY.find(x=>x[0]===S.city)||CITY[0],t=Date.now(),g=Math.floor((t+126e5)/DAY)*DAY;
+ const o=CITY.find(x=>x[0]===S.city)||CITY[0],c=[0,...(S.ll||[+o[1],+o[2]])],t=Date.now(),g=Math.floor((t+126e5)/DAY)*DAY;
  let d=Math.round((g-BASE)/DAY),night=t<sun(g,+c[1],+c[2],-17.7,-1),date=g;
  if(t>=sun(g,+c[1],+c[2],-.833,1)){d++;night=true;date=g+DAY}
  return{d,night,date}}
@@ -63,17 +63,23 @@ function guide(){pop('<h2>راهنما</h2>'+[
 'شهری که انتخاب کردی، اوقات شرعی حدودی‌ محل زندگیت رو مشخص می‌کنه و استفادهٔ دیگری نداره.',
 'نهایتا تا سه روز بعد فرصت داری قرارهات رو علامت بزنی و بعد از اون برات قفل می‌شه.',
 'ممکنه در بعضی گوشی‌ها برای باز شدن اپ به اینترنت نیاز باشه.',
+'<small>فهرست شهرها: list-of-cities-in-Iran از Sajad Dehshiri (GPL-3.0) · مختصات: GeoNames (CC BY 4.0)</small>',
 'هر پیشنهادی برای بهبود این اپ داشتی، یا اگر تو استفاده ازش به مشکل خوردی می‌تونی به @fenoon در ایتا پیام بدی.'].map(x=>'<p>'+x+'</p>').join('')+'<button class="p" id="g">متوجه شدم</button>');
  $('#g').onclick=()=>{S.guide=1;save();close()}}
 function setup(){
- m.innerHTML='<img class="logo" src="logo.png" alt="سه‌تاپ"><h2>شهر</h2><select id="c"><option value="">انتخاب شهر…</option>'+CITY.map(c=>'<option'+(c[0]===S.city?' selected':'')+'>'+c[0]+'</option>').join('')+'</select><h2>سطح</h2><div id="l"></div><h2>قرارهای اجباری</h2>'+MAIN.map(x=>'<div class="c"><input type="checkbox" checked disabled><div><b>'+x[1]+'</b><small>'+x[2]+'</small></div></div>').join('')+'<h2>قرارهای اختیاری</h2><div id="p"></div><button class="p" id="k">ثبت</button>'+(S.ready?'<h2>پشتیبان</h2>':'<h2>پشتیبان داری؟</h2>')+(S.ready?'<button id="b">پشتیبان‌گیری</button>':'')+'<button id="r">بازیابی</button>';
+ m.innerHTML='<img class="logo" src="logo.png" alt="سه‌تاپ"><h2>استان</h2><select id="v"></select><h2>شهر</h2><select id="c"></select><h2>سطح</h2><div id="l"></div><h2>قرارهای اجباری</h2>'+MAIN.map(x=>'<div class="c"><input type="checkbox" checked disabled><div><b>'+x[1]+'</b><small>'+x[2]+'</small></div></div>').join('')+'<h2>قرارهای اختیاری</h2><div id="p"></div><button class="p" id="k">ثبت</button>'+(S.ready?'<h2>پشتیبان</h2>':'<h2>پشتیبان داری؟</h2>')+(S.ready?'<button id="b">پشتیبان‌گیری</button>':'')+'<button id="r">بازیابی</button>';
+ const az=new Intl.Collator('fa').compare,opt=(l,v,h)=>'<option value="">'+h+'</option>'+Object.keys(l).sort(az).map(k=>'<option'+(k===v?' selected':'')+'>'+k+'</option>').join('');
+ const pv=S.prov||Object.keys(GEO).find(p=>GEO[p][S.city])||'';
+ const cities=v=>{$('#c').innerHTML=opt(GEO[$('#v').value]||{},v,'انتخاب شهر…');$('#c').disabled=!$('#v').value};
+ $('#v').innerHTML=opt(GEO,pv,'انتخاب استان…');$('#v').value=pv;cities(S.city);
+ $('#v').onchange=()=>cities('');
  let lv=S.level,sel=new Set(S.opt);
  const draw=()=>{$('#l').innerHTML=[1,2,3].map((n,i)=>'<button data-i="'+i+'" class="'+(i===lv?'on':'')+'">سطح '+fa(n)+'</button>').join('');
   $('#p').innerHTML=OPT.map(x=>'<label class="c"><input type="checkbox" value="'+x[0]+'"'+(sel.has(x[0])?' checked':'')+'><div><b>'+x[1]+'</b><small>'+x[2]+' · '+L(x[3],lv)+'</small></div></label>').join('')};
  draw();
  $('#l').onclick=e=>{if(e.target.dataset.i){lv=+e.target.dataset.i;draw()}};
  $('#p').onchange=e=>e.target.checked?sel.add(e.target.value):sel.delete(e.target.value);
- $('#k').onclick=()=>{if(!$('#c').value){$('#c').focus();$('#c').scrollIntoView();return}Object.assign(S,{city:$('#c').value,level:lv,opt:[...sel],ready:1});save();home();scrollTo(0,0)};
+ $('#k').onclick=()=>{if(!$('#c').value){$('#c').focus();$('#c').scrollIntoView();return}Object.assign(S,{prov:$('#v').value,city:$('#c').value,ll:GEO[$('#v').value][$('#c').value],level:lv,opt:[...sel],ready:1});save();home();scrollTo(0,0)};
  if($('#b'))$('#b').onclick=backup;$('#r').onclick=restore;scrollTo(0,0)}
 function backup(){const t=JSON.stringify(S);pop('<h2>پشتیبان‌گیری</h2><textarea rows="4" readonly>'+t.replace(/</g,'&lt;')+'</textarea><button class="p" id="f">دانلود فایل</button><button id="y">کپی متن</button><button id="z">بستن</button>');
  $('#f').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download='setap-backup.json';a.click()};
