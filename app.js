@@ -37,14 +37,14 @@ function sun(date,lat,lon,alt,sign){ // UTC ms of sunset (sign 1) or dawn (-1)
  const h=Math.acos((Math.sin(alt*r)-Math.sin(lat*r)*Math.sin(d))/(Math.cos(lat*r)*Math.cos(d)))/r/15;
  return date+(12-lon/15-eq+sign*h)*36e5}
 function now(){
- const c=CITY.find(x=>x[0]===S.city)||CITY[0],t=Date.now(),g=Math.floor((t+126e5)/DAY)*DAY;
+ const o=CITY.find(x=>x[0]===S.city)||CITY[0],c=[0,...(S.ll||[+o[1],+o[2]])],t=Date.now(),g=Math.floor((t+126e5)/DAY)*DAY;
  let d=Math.round((g-BASE)/DAY),night=t<sun(g,+c[1],+c[2],-17.7,-1),date=g;
  if(t>=sun(g,+c[1],+c[2],-.833,1)){d++;night=true;date=g+DAY}
  return{d,night,date}}
 const wd=d=>new Date(BASE+d*DAY).getUTCDay();
 const mine=()=>MAIN.concat(OPT.filter(x=>S.opt.includes(x[0])));
 const can=(id,d)=>{const t=now().d;return d>=1&&d<=30&&d<=t&&d>=t-3&&(id!=='ghosl'||wd(d)===5)};
-const tri=id=>id==='noor'||id==='tavajoh';
+const tri=id=>id==='noor'||id==='tavajoh'||id==='naghme';
 const raw=(id,d)=>(S.done[d]||[]).includes(id);
 const part=(id,d,p)=>raw(id,d)||raw(id+':'+p,d);
 const count=(id,d)=>[1,2,3].filter(p=>part(id,d,p)).length;
@@ -63,85 +63,28 @@ function guide(){pop('<h2>راهنما</h2>'+[
 'شهری که انتخاب کردی، اوقات شرعی حدودی‌ محل زندگیت رو مشخص می‌کنه و استفادهٔ دیگری نداره.',
 'نهایتا تا سه روز بعد فرصت داری قرارهات رو علامت بزنی و بعد از اون برات قفل می‌شه.',
 'ممکنه در بعضی گوشی‌ها برای باز شدن اپ به اینترنت نیاز باشه.',
+'<small>فهرست شهرها: list-of-cities-in-Iran از Sajad Dehshiri (GPL-3.0) · مختصات: GeoNames (CC BY 4.0)</small>',
 'هر پیشنهادی برای بهبود این اپ داشتی، یا اگر تو استفاده ازش به مشکل خوردی می‌تونی به @fenoon در ایتا پیام بدی.'].map(x=>'<p>'+x+'</p>').join('')+'<button class="p" id="g">متوجه شدم</button>');
  $('#g').onclick=()=>{S.guide=1;save();close()}}
-function splash(){m.innerHTML='<h3>هوالمحبوب</h3><img src="logo.png" alt="سه‌تاپ" style="width:70%;margin-top:8vh"><img class="dome" src="dome.png" alt=""><button class="p" id="s">ورود</button>';$('#s').onclick=()=>{setup();if(!S.guide)guide()}}
 function setup(){
- m.innerHTML='<img class="logo" src="logo.png" alt="سه‌تاپ"><h2>شهر</h2><select id="c"><option value="">انتخاب شهر…</option>'+CITY.map(c=>'<option'+(c[0]===S.city?' selected':'')+'>'+c[0]+'</option>').join('')+'</select><h2>سطح</h2><div id="l"></div><h2>قرارهای اجباری</h2>'+MAIN.map(x=>'<div class="c"><input type="checkbox" checked disabled><div><b>'+x[1]+'</b><small>'+x[2]+'</small></div></div>').join('')+'<h2>قرارهای اختیاری</h2><div id="p"></div><button class="p" id="k">ثبت</button>'+(S.ready?'<h2>پشتیبان</h2>':'<h2>پشتیبان داری؟</h2>')+(S.ready?'<button id="b">پشتیبان‌گیری</button>':'')+'<button id="r">بازیابی</button>';
+ m.innerHTML='<img class="logo" src="logo.png" alt="سه‌تاپ"><h2>استان</h2><select id="v"></select><h2>شهر</h2><select id="c"></select><h2>سطح</h2><div id="l"></div><h2>قرارهای اجباری</h2>'+MAIN.map(x=>'<div class="c"><input type="checkbox" checked disabled><div><b>'+x[1]+'</b><small>'+x[2]+'</small></div></div>').join('')+'<h2>قرارهای اختیاری</h2><div id="p"></div><button class="p" id="k">ثبت</button>'+(S.ready?'<h2>پشتیبان</h2>':'<h2>پشتیبان داری؟</h2>')+(S.ready?'<button id="b">پشتیبان‌گیری</button>':'')+'<button id="r">بازیابی</button>';
+ const az=new Intl.Collator('fa').compare,opt=(l,v,h)=>'<option value="">'+h+'</option>'+Object.keys(l).sort(az).map(k=>'<option'+(k===v?' selected':'')+'>'+k+'</option>').join('');
+ const pv=S.prov||Object.keys(GEO).find(p=>GEO[p][S.city])||'';
+ const cities=v=>{$('#c').innerHTML=opt(GEO[$('#v').value]||{},v,'انتخاب شهر…');$('#c').disabled=!$('#v').value};
+ $('#v').innerHTML=opt(GEO,pv,'انتخاب استان…');$('#v').value=pv;cities(S.city);
+ $('#v').onchange=()=>cities('');
  let lv=S.level,sel=new Set(S.opt);
  const draw=()=>{$('#l').innerHTML=[1,2,3].map((n,i)=>'<button data-i="'+i+'" class="'+(i===lv?'on':'')+'">سطح '+fa(n)+'</button>').join('');
   $('#p').innerHTML=OPT.map(x=>'<label class="c"><input type="checkbox" value="'+x[0]+'"'+(sel.has(x[0])?' checked':'')+'><div><b>'+x[1]+'</b><small>'+x[2]+' · '+L(x[3],lv)+'</small></div></label>').join('')};
  draw();
  $('#l').onclick=e=>{if(e.target.dataset.i){lv=+e.target.dataset.i;draw()}};
  $('#p').onchange=e=>e.target.checked?sel.add(e.target.value):sel.delete(e.target.value);
- $('#k').onclick=()=>{if(!$('#c').value){$('#c').focus();$('#c').scrollIntoView();return}Object.assign(S,{city:$('#c').value,level:lv,opt:[...sel],ready:1});save();home();scrollTo(0,0)};
+ $('#k').onclick=()=>{if(!$('#c').value){$('#c').focus();$('#c').scrollIntoView();return}Object.assign(S,{prov:$('#v').value,city:$('#c').value,ll:GEO[$('#v').value][$('#c').value],level:lv,opt:[...sel],ready:1});save();home();scrollTo(0,0)};
  if($('#b'))$('#b').onclick=backup;$('#r').onclick=restore;scrollTo(0,0)}
 function backup(){const t=JSON.stringify(S);pop('<h2>پشتیبان‌گیری</h2><textarea rows="4" readonly>'+t.replace(/</g,'&lt;')+'</textarea><button class="p" id="f">دانلود فایل</button><button id="y">کپی متن</button><button id="z">بستن</button>');
  $('#f').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download='setap-backup.json';a.click()};
  $('#y').onclick=()=>{$('textarea').select();document.execCommand('copy');$('#y').textContent='کپی شد'};$('#z').onclick=close}
 function restore(){pop('<h2>بازیابی</h2><input type="file" id="f"><p>یا متن پشتیبان را اینجا بچسبان:</p><textarea rows="4"></textarea><button class="p" id="y">بازیابی</button><button id="z">بستن</button>');
- $('#f').onchange=async e=>$('textarea').value=await e.target.files[0].text();$('#z').onclick=close;
- $('#y').onclick=()=>{let d;try{d=JSON.parse($('textarea').value);if(!d.done||!Array.isArray(d.opt)||typeof d.done!=='object')throw 0}catch(e){alert('این پشتیبان معتبر نیست.');return}
-  if(confirm('اطلاعات فعلی جایگزین شود؟')){S=Object.assign(S,d,{ready:1,guide:1});ok=true;save();close();home()}}}
-function home(){
- const n=now(),t=n.d,list=mine();if(home.d===undefined||!can('noor',home.d)||home.last!==t)home.d=Math.min(30,Math.max(1,t));home.last=t;const d=home.d;
- const week=new Intl.DateTimeFormat('fa-IR',{weekday:'long',timeZone:'UTC'}).format(n.date);
- let h='<img class="logo" src="logo.png" alt="سه‌تاپ"><h2>'+(t<1?'ماه رجب هنوز شروع نشده':t>30?'ماه رجب تمام شد':(n.night?'شب ':'')+week+' '+fa(t)+' رجب · روز '+fa(t)+' جدول')+'</h2><button id="e">ویرایش</button><button id="h">راهنما</button><div>';
- h+='<div class="tabs"><button data-tab="day" class="'+(tab==='day'?'on':'')+'">ثبت روزانه</button><button data-tab="month" class="'+(tab==='month'?'on':'')+'">جدول کل ماه</button></div><section'+(tab==='day'?'':' hidden')+'><div class="days">';
- for(let i=1;i<=30;i++)h+='<button data-day="'+i+'" class="'+(i===d?'on':'')+'"'+(i<=t&&i>=t-3?'':' disabled')+'>'+fa(i)+'</button>';
- const n3=list.filter(x=>has(x[0],d)).length,all=list.filter(x=>x[0]!=='ghosl'||wd(d)===5).length;
- h+='</div><h2>روز '+fa(d)+': '+fa(n3)+' از '+fa(all)+' قرار انجام شد</h2>'+list.map(x=>{const id=x[0],off=!can(id,d),on=has(id,d),c=count(id,d);
-  return'<div class="c'+(on?' done':'')+(off?' off':'')+'"'+(tri(id)?'':' role="button" tabindex="0" aria-pressed="'+on+'" data-id="'+id+'"')+'><span class="mark">'+(on?'✓':tri(id)&&c?fa(c):'')+'</span><div><b>'+x[1]+'</b><small>'+x[2]+' · '+(id==='ghosl'&&wd(d)!==5?'فقط روز جمعه':L(x[3],S.level))+'</small></div>'+(tri(id)?'<span class="steps">'+[1,2,3].map(p=>'<button data-id="'+id+'" data-p="'+p+'" aria-pressed="'+part(id,d,p)+'"'+(off?' disabled':'')+'>'+fa(p)+'</button>').join('')+'</span>':'')+'</div>'}).join('');
- h+='</section><section'+(tab==='month'?'':' hidden')+'>';
- h+='<h2>جدول ماه رجب</h2><div class="wrap"><table><tr><th>قرارها</th>';
- for(let i=1;i<=30;i++)h+='<th'+(i===t?' class="t"':'')+'>'+fa(i)+'</th>';
- h+='</tr>'+list.map(x=>{let r='<tr><th>'+x[1]+'</th>';for(let i=1;i<=30;i++){const off=x[0]==='ghosl'&&wd(i)!==5;r+='<td><button aria-label="'+x[1]+' '+i+'" data-id="'+x[0]+'" data-d="'+i+'" class="'+(off?'x':has(x[0],i)?'on':'')+'"'+(can(x[0],i)?'':' disabled')+'>'+(off?'':has(x[0],i)?'✓':tri(x[0])&&count(x[0],i)?fa(count(x[0],i)):'')+'</button></td>'}return r+'</tr>'}).join('')+'</table></div></section><img class="dome" src="dome.png" alt="">';
- m.innerHTML=h;
- const th=m.querySelectorAll('tr:first-child th')[Math.min(30,Math.max(1,t))],w=$('.wrap');if(tab==='month')w.scrollLeft+=th.getBoundingClientRect().left-w.getBoundingClientRect().left-w.clientWidth/3;
- $('#e').onclick=setup;$('#h').onclick=guide;
- if(t>30&&!endShown){endShown=true;pop('<p>خداحافظ ماه باران...<br>قبول باشه! الهی خدا نورت رو برات نگه داره.</p><p>اگر این برنامه برات کاربردی بود و دوست داری برای ماه‌های دیگر سه‌تاپ‌ هم طراحی و اجرا بشه، به @fenoon در ایتا کلمه «سه‌تاپ» رو ارسال کن. هر ویرایشی که به نظرت رسید که دوست داشتی انجام بشه، ‌می‌تونی همونجا برامون بنویسی.</p><p>علی‌یارت!</p><button class="p" id="z">بستن</button>');$('#z').onclick=close}}
-m.addEventListener('click',e=>{const el=e.target.closest('[data-tab],[data-day],[data-id]');if(!el)return;const b=el.dataset;
- if(b.tab||b.day){if(b.tab)tab=b.tab;else home.d=+b.day;const y=scrollY;home();scrollTo(0,y)}else toggle(b.id,b.d?+b.d:home.d,+b.p||0)});
-m.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('div[data-id]')){e.preventDefault();e.target.click()}});
-let stamp='';const tick=()=>{const n=now(),s=n.d+':'+n.night;if(S.ready&&stamp&&s!==stamp&&$('.wrap'))home();stamp=s};setInterval(tick,3e4);document.addEventListener('visibilitychange',tick);
-S.ready?home():splash();tick();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
-">بستن</button>');
- $('#f').onclick=()=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.href=u;a.download='setap-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1e3)};
- $('#y').onclick=async()=>{if(await copyText(t))$('button#y').textContent='کپی شد'};$('#z').onclick=close}
-function restore(){pop('<h2>بازیابی</h2><input type="file" id="f" accept=".json,application/json"><p>یا متن پشتیبان را اینجا بچسبان:</p><textarea rows="4"></textarea><button class="p" id="y">بازیابی</button><button id="z">بستن</button>');
- $('#f').onchange=async e=>{if(e.target.files[0])$('textarea').value=await e.target.files[0].text()};$('#z').onclick=close;
- $('#y').onclick=()=>{const rawTxt=$('textarea').value.trim();if(!rawTxt){alert('متن یا فایل پشتیبان خالی است.');return}
-  let d;try{d=JSON.parse(rawTxt);if(!d||typeof d!=='object'||!d.done||typeof d.done!=='object'||Array.isArray(d.done))throw 0}catch(e){alert('این پشتیبان معتبر نیست.');return}
-  if(confirm('اطلاعات فعلی جایگزین شود؟')){S=normState(Object.assign({},d,{ready:1,guide:1}));ok=true;save();close();home()}}}
-function home(){
- const n=now(),t=n.d,list=mine();if(home.d===undefined||!can('noor',home.d)||home.last!==t)home.d=Math.min(30,Math.max(1,t));home.last=t;const d=home.d;
- const week=new Intl.DateTimeFormat('fa-IR',{weekday:'long',timeZone:'UTC'}).format(n.date);
- let h='<img class="logo" src="logo.png" alt="سه‌تاپ"><h2>'+(t<1?'ماه رجب هنوز شروع نشده':t>30?'ماه رجب تمام شد':(n.night?'شب ':'')+week+' '+fa(t)+' رجب · روز '+fa(t)+' جدول')+'</h2><button id="e">ویرایش</button><button id="h">راهنما</button><div>';
- h+='<div class="tabs"><button data-tab="day" class="'+(tab==='day'?'on':'')+'">ثبت روزانه</button><button data-tab="month" class="'+(tab==='month'?'on':'')+'">جدول کل ماه</button></div><section'+(tab==='day'?'':' hidden')+'><div class="days">';
- for(let i=1;i<=30;i++)h+='<button data-day="'+i+'" class="'+(i===d?'on':'')+'"'+(i<=t&&i>=t-3?'':' disabled')+'>'+fa(i)+'</button>';
- const n3=list.filter(x=>has(x[0],d)).length,all=list.filter(x=>x[0]!=='ghosl'||wd(d)===5).length;
- h+='</div><h2>روز '+fa(d)+': '+fa(n3)+' از '+fa(all)+' قرار انجام شد</h2>'+list.map(x=>{const id=x[0],off=!can(id,d),on=has(id,d),c=count(id,d);
-  return'<div class="c'+(on?' done':'')+(off?' off':'')+'"'+(tri(id)?'':' role="button" tabindex="0" aria-pressed="'+on+'" data-id="'+id+'"')+'><span class="mark">'+(on?'✓':tri(id)&&c?fa(c):'')+'</span><div><b>'+x[1]+'</b><small>'+x[2]+' · '+(id==='ghosl'&&wd(d)!==5?'فقط روز جمعه':L(x[3],S.level))+'</small></div>'+(tri(id)?'<span class="steps">'+[1,2,3].map(p=>'<button data-id="'+id+'" data-p="'+p+'" aria-pressed="'+part(id,d,p)+'"'+(off?' disabled':'')+'>'+fa(p)+'</button>').join('')+'</span>':'')+'</div>'}).join('');
- h+='</section><section'+(tab==='month'?'':' hidden')+'>';
- h+='<h2>جدول ماه رجب</h2><div class="wrap"><table><tr><th>قرارها</th>';
- for(let i=1;i<=30;i++)h+='<th'+(i===t?' class="t"':'')+'>'+fa(i)+'</th>';
- h+='</tr>'+list.map(x=>{let r='<tr><th>'+x[1]+'</th>';for(let i=1;i<=30;i++){const off=x[0]==='ghosl'&&wd(i)!==5;r+='<td><button aria-label="'+x[1]+' '+i+'" data-id="'+x[0]+'" data-d="'+i+'" class="'+(off?'x':has(x[0],i)?'on':'')+'"'+(can(x[0],i)?'':' disabled')+'>'+(off?'':has(x[0],i)?'✓':tri(x[0])&&count(x[0],i)?fa(count(x[0],i)):'')+'</button></td>'}return r+'</tr>'}).join('')+'</table></div></section><img class="dome" src="dome.png" alt="">';
- m.innerHTML=h;
- const w=$('.wrap');
- if(tab==='month'&&w){
-  if(monthScroll!==null){w.scrollLeft=monthScroll;monthScroll=null}
-  else{const th=m.querySelectorAll('tr:first-child th')[Math.min(30,Math.max(1,t))];if(th)w.scrollLeft+=th.getBoundingClientRect().left-w.getBoundingClientRect().left-w.clientWidth/3}
- }
- $('#e').onclick=setup;$('#h').onclick=guide;
- if(t>30&&!endShown){endShown=true;pop('<p>خداحافظ ماه باران...<br>قبول باشه! الهی خدا نورت رو برات نگه داره.</p><p>اگر این برنامه برات کاربردی بود و دوست داری برای ماه‌های دیگر سه‌تاپ‌ هم طراحی و اجرا بشه، به @fenoon در ایتا کلمه «سه‌تاپ» رو ارسال کن. هر ویرایشی که به نظرت رسید که دوست داشتی انجام بشه، ‌می‌تونی همونجا برامون بنویسی.</p><p>علی‌یارت!</p><button class="p" id="z">بستن</button>');$('#z').onclick=close}}
-m.addEventListener('click',e=>{const el=e.target.closest('[data-tab],[data-day],[data-id]');if(!el)return;const b=el.dataset;
- if(b.tab||b.day){if(b.tab){tab=b.tab;monthScroll=null}else home.d=+b.day;const y=scrollY;home();scrollTo(0,y)}else toggle(b.id,b.d?+b.d:home.d,+b.p||0)});
-m.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('div[data-id]')){e.preventDefault();e.target.click()}});
-let stamp='';const tick=()=>{const n=now(),s=n.d+':'+n.night;if(S.ready&&stamp&&s!==stamp&&$('.wrap'))home();stamp=s};setInterval(tick,3e4);document.addEventListener('visibilitychange',tick);
-S.ready?home():splash();tick();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
-"></textarea><button class="p" id="y">بازیابی</button><button id="z">بستن</button>');
  $('#f').onchange=async e=>$('textarea').value=await e.target.files[0].text();$('#z').onclick=close;
  $('#y').onclick=()=>{let d;try{d=JSON.parse($('textarea').value);if(!d.done||!Array.isArray(d.opt)||typeof d.done!=='object')throw 0}catch(e){alert('این پشتیبان معتبر نیست.');return}
   if(confirm('اطلاعات فعلی جایگزین شود؟')){S=Object.assign(S,d,{ready:1,guide:1});ok=true;save();close();home()}}}
