@@ -1,5 +1,5 @@
 <!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="only light"><meta name="theme-color" content="#6dbb22"><title>سه‌تاپ</title>
-<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;900&display=swap">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@400;700&display=swap">
 <style>
 :root{color-scheme:only light}*{box-sizing:border-box}
 body{margin:0;background:#ecd6a6;color:#171a10;font:15px/1.8 Vazirmatn,Tahoma,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
@@ -25,4 +25,20 @@ td button.x{opacity:1;border:0;background:repeating-linear-gradient(45deg,#6dbb2
 .over{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
 .box{background:#f4e3bc;border:3px solid #356b0c;border-radius:16px;padding:16px;max-height:88vh;overflow:auto;max-width:460px}
 .box p{margin:8px 0}
-</style></head><body><main id="m"></main><div id="o"></div><script src="app.js"></script></body></html>
+.tabs{display:flex;gap:8px;margin:8px 0}.tabs button{flex:1;margin:0;font-weight:700}
+.days{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}.days button{margin:0;padding:2px 0;font-size:13px}.days button:disabled{opacity:.4}
+.c.done{background:#6dbb22}.c.done b{color:#10200a}.c.off{opacity:.55}
+.mark{width:30px;height:30px;border:2px solid #171a10;border-radius:50%;line-height:26px;flex:none}
+.c .steps{display:flex;gap:4px;flex:none}.steps button{width:34px;height:34px;border-radius:50%;padding:0;margin:0}
+.steps button[aria-pressed=true]{background:#356b0c;color:#fff}
+/* look of the previous version */
+body{font-weight:400}main{padding:16px}
+button{border:2px solid #6dbb22;border-radius:8px}
+h1{font:400 30px/1.6 Lalezar,Vazirmatn,sans-serif;margin:0;background:#6dbb22;color:#10200a}
+h2{font:400 22px/1.8 Lalezar,Vazirmatn,sans-serif;background:none;color:#356b0c;margin:16px 0 8px}
+h2.sum{text-align:right}
+.tabs{margin:12px 0}
+.c{border-radius:8px;padding:8px 12px;margin:0 0 8px;cursor:pointer}
+.c b{display:block;font:400 20px/1.8 Lalezar,Vazirmatn,sans-serif;color:#171a10}
+.mark{display:block;text-align:center;line-height:26px;padding:0}
+</style></head><body><div id="sp" style="position:fixed;inset:0;z-index:10;background:#eedcb0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding-top:6vh;overflow:hidden"><b style="font-size:20px">هوالمحبوب</b><img src="logo.png" alt="سه‌تاپ" style="width:62%;max-width:340px;max-height:28vh;object-fit:contain"><img src="dome.png" alt="" style="width:100%;max-width:480px;max-height:55vh;object-fit:contain;object-position:bottom"></div><main id="m"></main><div id="o"></div><script src="app.js"></script></body></html>

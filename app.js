@@ -44,8 +44,17 @@ function now(){
 const wd=d=>new Date(BASE+d*DAY).getUTCDay();
 const mine=()=>MAIN.concat(OPT.filter(x=>S.opt.includes(x[0])));
 const can=(id,d)=>{const t=now().d;return d>=1&&d<=30&&d<=t&&d>=t-3&&(id!=='ghosl'||wd(d)===5)};
-const has=(id,d)=>(S.done[d]||[]).includes(id);
-function toggle(id,d){if(!can(id,d))return;S.done[d]=has(id,d)?S.done[d].filter(x=>x!==id):(S.done[d]||[]).concat(id);save();const w=$('.wrap'),x=w&&w.scrollLeft,y=scrollY;home();if(w)$('.wrap').scrollLeft=x;scrollTo(0,y)}
+const tri=id=>id==='noor'||id==='tavajoh'||id==='naghme';
+const raw=(id,d)=>(S.done[d]||[]).includes(id);
+const part=(id,d,p)=>raw(id,d)||raw(id+':'+p,d);
+const count=(id,d)=>[1,2,3].filter(p=>part(id,d,p)).length;
+const has=(id,d)=>tri(id)?count(id,d)===3:raw(id,d);
+let tab='day';
+function toggle(id,d,p){if(!can(id,d))return;let l=S.done[d]||[];
+ const all=[1,2,3].map(i=>id+':'+i);
+ if(p){if(l.includes(id))l=l.filter(x=>x!==id).concat(all);const k=id+':'+p;l=l.includes(k)?l.filter(x=>x!==k):l.concat(k)}
+ else l=has(id,d)?l.filter(x=>x!==id&&!all.includes(x)):l.filter(x=>!all.includes(x)).concat(id);
+ S.done[d]=l;save();const w=$('.wrap'),x=w&&w.scrollLeft,y=scrollY;home();if(w)$('.wrap').scrollLeft=x;scrollTo(0,y)}
 const pop=h=>{o.innerHTML='<div class="over"><div class="box">'+h+'</div></div>'},close=()=>o.innerHTML='';
 function guide(){pop('<h2>راهنما</h2>'+[
 'اطلاعاتی که وارد می‌کنی فقط روی گوشی خودت ذخیره می‌شه و اگر داده‌های مرورگر یا برنامهٔ Chrome رو پاک کنی، اطلاعاتت حذف می‌شه.',
@@ -56,7 +65,6 @@ function guide(){pop('<h2>راهنما</h2>'+[
 'ممکنه در بعضی گوشی‌ها برای باز شدن اپ به اینترنت نیاز باشه.',
 'هر پیشنهادی برای بهبود این اپ داشتی، یا اگر تو استفاده ازش به مشکل خوردی می‌تونی به @fenoon در ایتا پیام بدی.'].map(x=>'<p>'+x+'</p>').join('')+'<button class="p" id="g">متوجه شدم</button>');
  $('#g').onclick=()=>{S.guide=1;save();close()}}
-function splash(){m.innerHTML='<h3>هوالمحبوب</h3><img src="logo.png" alt="سه‌تاپ" style="width:70%;margin-top:8vh"><img class="dome" src="dome.png" alt=""><button class="p" id="s">ورود</button>';$('#s').onclick=()=>{setup();if(!S.guide)guide()}}
 function setup(){
  m.innerHTML='<img class="logo" src="logo.png" alt="سه‌تاپ"><h2>شهر</h2><select id="c"><option value="">انتخاب شهر…</option>'+CITY.map(c=>'<option'+(c[0]===S.city?' selected':'')+'>'+c[0]+'</option>').join('')+'</select><h2>سطح</h2><div id="l"></div><h2>قرارهای اجباری</h2>'+MAIN.map(x=>'<div class="c"><input type="checkbox" checked disabled><div><b>'+x[1]+'</b><small>'+x[2]+'</small></div></div>').join('')+'<h2>قرارهای اختیاری</h2><div id="p"></div><button class="p" id="k">ثبت</button>'+(S.ready?'<h2>پشتیبان</h2>':'<h2>پشتیبان داری؟</h2>')+(S.ready?'<button id="b">پشتیبان‌گیری</button>':'')+'<button id="r">بازیابی</button>';
  let lv=S.level,sel=new Set(S.opt);
@@ -77,18 +85,24 @@ function restore(){pop('<h2>بازیابی</h2><input type="file" id="f"><p>یا
 function home(){
  const n=now(),t=n.d,list=mine();if(home.d===undefined||!can('noor',home.d)||home.last!==t)home.d=Math.min(30,Math.max(1,t));home.last=t;const d=home.d;
  const week=new Intl.DateTimeFormat('fa-IR',{weekday:'long',timeZone:'UTC'}).format(n.date);
- let h='<img class="logo" src="logo.png" alt="سه‌تاپ"><h2>'+(t<1?'ماه رجب هنوز شروع نشده':t>30?'ماه رجب تمام شد':(n.night?'شب ':'')+week+' '+fa(t)+' رجب · روز '+fa(t)+' جدول')+'</h2><button id="e">ویرایش</button><button id="h">راهنما</button><div>';
- for(let i=Math.max(1,t-3);i<=Math.min(30,t);i++)h+='<button data-day="'+i+'" class="'+(i===d?'on':'')+'">'+fa(i)+' رجب</button>';
- h+='</div>'+list.map(x=>{const off=!can(x[0],d);return'<label class="c"><input type="checkbox" data-id="'+x[0]+'"'+(has(x[0],d)?' checked':'')+(off?' disabled':'')+'><div><b>'+x[1]+'</b><small>'+x[2]+' · '+(x[0]==='ghosl'&&wd(d)!==5?'فقط روز جمعه':L(x[3],S.level))+'</small></div></label>'}).join('');
+ let h='<p style="margin:4px 0">هو المحبوب</p><h1>قرارهای هماهنگ سه‌تاپ</h1><p style="margin:4px 0">رجب المرجب ۱۴۴۸<br>'+(t<1?'ماه رجب هنوز شروع نشده':t>30?'ماه رجب تمام شد':(n.night?'شب ':'')+week+' '+fa(t)+' رجب · روز '+fa(t)+' جدول')+'</p><button id="e">ویرایش</button><button id="h">راهنما</button><div>';
+ h+='<div class="tabs"><button data-tab="day" class="'+(tab==='day'?'on':'')+'">ثبت روزانه</button><button data-tab="month" class="'+(tab==='month'?'on':'')+'">جدول کل ماه</button></div><section'+(tab==='day'?'':' hidden')+'><div class="days">';
+ for(let i=1;i<=30;i++)h+='<button data-day="'+i+'" class="'+(i===d?'on':'')+'"'+(i<=t&&i>=t-3?'':' disabled')+'>'+fa(i)+'</button>';
+ const n3=list.filter(x=>has(x[0],d)).length,all=list.filter(x=>x[0]!=='ghosl'||wd(d)===5).length;
+ h+='</div><h2 class="sum">روز '+fa(d)+': '+fa(n3)+' از '+fa(all)+' قرار انجام شد</h2>'+list.map(x=>{const id=x[0],off=!can(id,d),on=has(id,d),c=count(id,d);
+  return'<div class="c'+(on?' done':'')+(off?' off':'')+'"'+(tri(id)?'':' role="button" tabindex="0" aria-pressed="'+on+'" data-id="'+id+'"')+'><span class="mark">'+(on?'✓':tri(id)&&c?fa(c):'')+'</span><div><b>'+x[1]+'</b><small>'+x[2]+'</small><small>'+(id==='ghosl'&&wd(d)!==5?'فقط روز جمعه':L(x[3],S.level))+'</small></div>'+(tri(id)?'<span class="steps">'+[1,2,3].map(p=>'<button data-id="'+id+'" data-p="'+p+'" aria-pressed="'+part(id,d,p)+'"'+(off?' disabled':'')+'>'+fa(p)+'</button>').join('')+'</span>':'')+'</div>'}).join('');
+ h+='</section><section'+(tab==='month'?'':' hidden')+'>';
  h+='<h2>جدول ماه رجب</h2><div class="wrap"><table><tr><th>قرارها</th>';
  for(let i=1;i<=30;i++)h+='<th'+(i===t?' class="t"':'')+'>'+fa(i)+'</th>';
- h+='</tr>'+list.map(x=>{let r='<tr><th>'+x[1]+'</th>';for(let i=1;i<=30;i++){const off=x[0]==='ghosl'&&wd(i)!==5;r+='<td><button aria-label="'+x[1]+' '+i+'" data-id="'+x[0]+'" data-d="'+i+'" class="'+(off?'x':has(x[0],i)?'on':'')+'"'+(can(x[0],i)?'':' disabled')+'>'+(!off&&has(x[0],i)?'✓':'')+'</button></td>'}return r+'</tr>'}).join('')+'</table></div><img class="dome" src="dome.png" alt="">';
+ h+='</tr>'+list.map(x=>{let r='<tr><th>'+x[1]+'</th>';for(let i=1;i<=30;i++){const off=x[0]==='ghosl'&&wd(i)!==5;r+='<td><button aria-label="'+x[1]+' '+i+'" data-id="'+x[0]+'" data-d="'+i+'" class="'+(off?'x':has(x[0],i)?'on':'')+'"'+(can(x[0],i)?'':' disabled')+'>'+(off?'':has(x[0],i)?'✓':tri(x[0])&&count(x[0],i)?fa(count(x[0],i)):'')+'</button></td>'}return r+'</tr>'}).join('')+'</table></div></section><img class="dome" src="dome.png" alt="">';
  m.innerHTML=h;
- const th=m.querySelectorAll('tr:first-child th')[Math.min(30,Math.max(1,t))],w=$('.wrap');w.scrollLeft+=th.getBoundingClientRect().left-w.getBoundingClientRect().left-w.clientWidth/3;
+ const th=m.querySelectorAll('tr:first-child th')[Math.min(30,Math.max(1,t))],w=$('.wrap');if(tab==='month')w.scrollLeft+=th.getBoundingClientRect().left-w.getBoundingClientRect().left-w.clientWidth/3;
  $('#e').onclick=setup;$('#h').onclick=guide;
  if(t>30&&!endShown){endShown=true;pop('<p>خداحافظ ماه باران...<br>قبول باشه! الهی خدا نورت رو برات نگه داره.</p><p>اگر این برنامه برات کاربردی بود و دوست داری برای ماه‌های دیگر سه‌تاپ‌ هم طراحی و اجرا بشه، به @fenoon در ایتا کلمه «سه‌تاپ» رو ارسال کن. هر ویرایشی که به نظرت رسید که دوست داشتی انجام بشه، ‌می‌تونی همونجا برامون بنویسی.</p><p>علی‌یارت!</p><button class="p" id="z">بستن</button>');$('#z').onclick=close}}
-m.addEventListener('click',e=>{const b=e.target.dataset;if(b.day){home.d=+b.day;const y=scrollY;home();scrollTo(0,y)}else if(b.d)toggle(b.id,+b.d)});
-m.addEventListener('change',e=>{if(e.target.dataset.id)toggle(e.target.dataset.id,home.d)});
+m.addEventListener('click',e=>{const el=e.target.closest('[data-tab],[data-day],[data-id]');if(!el)return;const b=el.dataset;
+ if(b.tab||b.day){if(b.tab)tab=b.tab;else home.d=+b.day;const y=scrollY;home();scrollTo(0,y)}else toggle(b.id,b.d?+b.d:home.d,+b.p||0)});
+m.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('div[data-id]')){e.preventDefault();e.target.click()}});
 let stamp='';const tick=()=>{const n=now(),s=n.d+':'+n.night;if(S.ready&&stamp&&s!==stamp&&$('.wrap'))home();stamp=s};setInterval(tick,3e4);document.addEventListener('visibilitychange',tick);
-S.ready?home():splash();tick();
+if(S.ready)home();else{setup()}tick();
+setTimeout(()=>{$('#sp').remove();if(!S.guide)guide()},800);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
